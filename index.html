@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>联机你画我猜</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", sans-serif;
+        }
+        body {
+            background-color: #f5f5f5;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .header {
+            background-color: #409eff;
+            color: white;
+            padding: 12px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .game-control {
+            padding: 10px;
+            background-color: white;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+        #start-btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 20px;
+            background-color: #67c23a;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        #topic-area {
+            margin-top: 8px;
+            font-size: 16px;
+            color: #333;
+            font-weight: bold;
+            display: none;
+        }
+        #role-tip {
+            font-size: 14px;
+            color: #999;
+            margin-top: 4px;
+        }
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            gap: 10px;
+            overflow: hidden;
+        }
+        .draw-area {
+            flex: 2;
+            background-color: white;
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+        #canvas {
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        .brush-setting {
+            display: flex;
+            justify-content: space-around;
+            padding: 8px 0;
+            background-color: white;
+            border-radius: 8px;
+        }
+        .brush-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            background-color: #e6f7ff;
+            color: #409eff;
+            cursor: pointer;
+        }
+        .brush-btn.active {
+            background-color: #409eff;
+            color: white;
+        }
+        #color-picker {
+            width: 40px;
+            height: 30px;
+            border: none;
+            cursor: pointer;
+        }
+        .answer-area {
+            padding: 10px;
+            background-color: white;
+            border-radius: 8px;
+            display: none;
+        }
+        .answer-area input {
+            width: 70%;
+            padding: 8px 12px;
+            border: 1px solid #eee;
+            border-radius: 20px;
+            outline: none;
+        }
+        .answer-area button {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 20px;
+            background-color: #409eff;
+            color: white;
+            cursor: pointer;
+            margin-left: 8px;
+        }
+        .chat-area {
+            flex: 1;
+            background-color: white;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .chat-header {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chat-title {
+            font-weight: bold;
+            color: #333;
+        }
+        #invite-btn {
+            padding: 4px 8px;
+            border: 1px solid #409eff;
+            border-radius: 4px;
+            background-color: white;
+            color: #409eff;
+            cursor: pointer;
+        }
+        .chat-messages {
+            flex: 1;
+            padding: 8px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .message {
+            max-width: 70%;
+            padding: 8px 12px;
+            border-radius: 16px;
+            line-height: 1.4;
+        }
+        .my-message {
+            align-self: flex-end;
+            background-color: #409eff;
+            color: white;
+        }
+        .other-message {
+            align-self: flex-start;
+            background-color: #eee;
+            color: #333;
+        }
+        .voice-message {
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .voice-play {
+            width: 20px;
+            height: 20px;
+            background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTEyIDJDMi41OSAyIDAgNC41OSAwIDh2OGMwIDMuNDEgMi41OSA2IDEyIDZjOS40MSAwIDEyLTIuNTkgMTItNnYtOGMwLTMuNDEtMi41OS02LTEyLTZ6bTAgMTBsLTUuMjktMy41M0E1IDUgMCAwIDEgOCA4YzAgMi43NiAyLjI0IDUgNSA1czUtMi4yNCA1LTVhNSA1IDAgMCAxLTEuNzEgMy41M1oiIGZpbGw9IiM0MDllZmYiLz48L3N2Zz4=");
+            background-size: cover;
+            cursor: pointer;
+        }
+        .chat-input {
+            display: flex;
+            padding: 8px;
+            border-top: 1px solid #eee;
+            gap: 8px;
+        }
+        #voice-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background-color: #e6f7ff;
+            color: #409eff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        #voice-btn.recording {
+            background-color: #f56c6c;
+            color: white;
+        }
+        #msg-input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #eee;
+            border-radius: 20px;
+            outline: none;
+        }
+        #send-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 20px;
+            background-color: #409eff;
+            color: white;
+            cursor: pointer;
+        }
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 300px;
+            text-align: center;
+        }
+        #invite-link {
+            width: 100%;
+            padding: 8px;
+            margin: 10px 0;
+            border: 1px solid #eee;
+            border-radius: 4px;
+            word-break: break-all;
+            background: #f9f9f9;
+        }
+        #copy-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            background-color: #409eff;
+            color: white;
+            cursor: pointer;
+        }
+        .close-btn {
+            margin-top: 10px;
+            padding: 8px 16px;
+            border: 1px solid #999;
+            border-radius: 4px;
+            background-color: white;
+            color: #333;
+            cursor: pointer;
+        }
+        .tip-modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0,0,0,0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 16px;
+            display: none;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">联机你画我猜</div>
+    <div class="game-control">
+        <button id="start-btn">开始游戏</button>
+        <div id="topic-area">
+            当前题目：<span id="current-topic">无</span>
+            <div id="role-tip">你是：出题方（请根据题目绘画）</div>
+        </div>
+    </div>
+
+    <div class="main">
+        <div class="draw-area">
+            <canvas id="canvas"></canvas>
+        </div>
+        <div class="brush-setting">
+            <button class="brush-btn" id="clear-btn">清屏</button>
+            <input type="color" id="color-picker" value="#000000">
+            <button class="brush-btn" data-size="5">细</button>
+            <button class="brush-btn active" data-size="10">中</button>
+            <button class="brush-btn" data-size="15">粗</button>
+        </div>
+
+        <div class="answer-area" id="answer-area">
+            <input type="text" id="answer-input" placeholder="输入你猜的答案...">
+            <button id="submit-answer">提交答案</button>
+        </div>
+
+        <div class="chat-area">
+            <div class="chat-header">
+                <div class="chat-title">聊天窗口</div>
+                <button id="invite-btn">邀请好友</button>
+            </div>
+            <div class="chat-messages" id="chat-messages"></div>
+            <div class="chat-input">
+                <button id="voice-btn">🎙️</button>
+                <input type="text" id="msg-input" placeholder="输入消息...">
+                <button id="send-btn">发送</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="invite-modal">
+        <div class="modal-content">
+            <h3>邀请好友一起玩</h3>
+            <p>复制链接发给好友</p>
+            <div id="invite-link"></div>
+            <button id="copy-btn">复制链接</button>
+            <button class="close-btn">关闭</button>
+        </div>
+    </div>
+
+    <div class="tip-modal" id="tip-modal"></div>
+
+    <script>
+        // 题目库
+        const topicList = ["小猫", "苹果", "汽车", "飞机", "杯子", "书本", "雨伞", "篮球", "手机", "大树","月亮", "星星", "蛋糕", "帽子", "鞋子", "铅笔", "小狗", "花朵", "太阳", "手表"];
+        let gameState = 'not_started';
+        let currentRole = 'drawer';
+        let currentTopic = '';
+        let playerId = Math.random().toString(36).substr(2, 8);
+        
+        // 画布功能
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+        let brushColor = '#000';
+        let brushSize = 10;
+
+        // 适配画布
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width;
+            canvas.height = rect.height;
+            ctx.strokeStyle = brushColor;
+            ctx.lineWidth = brushSize;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // 绘画逻辑
+        function getPos(e) {
+            const r = canvas.getBoundingClientRect();
+            let x,y;
+            if(e.type.includes('touch')){
+                x = e.touches[0].clientX - r.left;
+                y = e.touches[0].clientY - r.top;
+            }else{
+                x = e.clientX - r.left;
+                y = e.clientY - r.top;
+            }
+            return {x,y};
+        }
+
+        function startDraw(e) {
+            if(gameState !== 'drawing' || currentRole !== 'drawer') return;
+            isDrawing = true;
+            const {x,y} = getPos(e);
+            ctx.beginPath();
+            ctx.moveTo(x,y);
+            e.preventDefault();
+        }
+
+        function drawing(e) {
+            if(!isDrawing || gameState !== 'drawing' || currentRole !== 'drawer') return;
+            const {x,y} = getPos(e);
+            ctx.lineTo(x,y);
+            ctx.stroke();
+        }
+
+        function stopDraw(){isDrawing = false;}
+
+        // 绑定绘画事件
+        canvas.addEventListener('mousedown', startDraw);
+        canvas.addEventListener('mousemove', drawing);
+        canvas.addEventListener('mouseup', stopDraw);
+        canvas.addEventListener('mouseleave', stopDraw);
+        canvas.addEventListener('touchstart', startDraw);
+        canvas.addEventListener('touchmove', drawing);
+        canvas.addEventListener('touchend', stopDraw);
+
+        // 画笔设置
+        document.getElementById('clear-btn').onclick = () => {
+            if(gameState === 'drawing' && currentRole === 'drawer'){
+                ctx.clearRect(0,0,canvas.width,canvas.height);
+            }
+        };
+
+        document.getElementById('color-picker').onchange = e => {
+            brushColor = e.target.value;
+            ctx.strokeStyle = brushColor;
+        };
+
+        document.querySelectorAll('.brush-btn[data-size]').forEach(b => {
+            b.onclick = () => {
+                document.querySelectorAll('.brush-btn[data-size]').forEach(x => x.classList.remove('active'));
+                b.classList.add('active');
+                brushSize = +b.dataset.size;
+                ctx.lineWidth = brushSize;
+            };
+        });
+
+        // 提示框
+        const tip = document.getElementById('tip-modal');
+        function showTip(t, ms=2000) {
+            tip.textContent = t;
+            tip.style.display = 'block';
+            setTimeout(()=>tip.style.display='none', ms);
+        }
+
+        // 随机题目
+        function randTopic() {
+            return topicList[Math.random()*topicList.length|0];
+        }
+
+        // 更新界面
+        function updateUI() {
+            if(currentRole === 'drawer'){
+                document.getElementById('role-tip').textContent = '你是：出题方（绘画）';
+                document.getElementById('answer-area').style.display = 'none';
+                canvas.style.pointerEvents = 'auto';
+            }else{
+                document.getElementById('role-tip').textContent = '你是：猜题方（答题）';
+                document.getElementById('current-topic').textContent = '隐藏';
+                document.getElementById('answer-area').style.display = 'block';
+                canvas.style.pointerEvents = 'none';
+            }
+        }
+
+        // 下一轮
+        function nextRound() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            currentRole = currentRole === 'drawer' ? 'guesser' : 'drawer';
+            currentTopic = randTopic();
+            document.getElementById('current-topic').textContent = currentTopic;
+            gameState = 'drawing';
+            updateUI();
+            document.getElementById('answer-input').value = '';
+            showTip('身份已切换！');
+        }
+
+        // 开始游戏
+        document.getElementById('start-btn').onclick = () => {
+            if(gameState !== 'not_started'){
+                if(confirm('重新开始？')) nextRound();
+                return;
+            }
+            gameState = 'drawing';
+            currentRole = 'drawer';
+            currentTopic = randTopic();
+            document.getElementById('start-btn').textContent = '重新开始';
+            document.getElementById('topic-area').style.display = 'block';
+            document.getElementById('current-topic').textContent = currentTopic;
+            updateUI();
+            showTip('游戏开始！');
+        };
+
+        // 提交答案
+        document.getElementById('submit-answer').onclick = () => {
+            const val = document.getElementById('answer-input').value.trim();
+            if(!val) return showTip('请输入答案');
+            const ok = val.toLowerCase() === currentTopic.toLowerCase();
+            if(ok){
+                showTip('回答正确！即将切换身份');
+                setTimeout(nextRound, 2000);
+            }else{
+                showTip('答案错误，正确：'+currentTopic);
+                document.getElementById('answer-input').value = '';
+            }
+        };
+
+        document.getElementById('answer-input').onkeypress = e => {
+            if(e.key === 'Enter') document.getElementById('submit-answer').click();
+        };
+
+        // 聊天功能
+        function addMsg(text, cls, isVoice=false) {
+            const div = document.createElement('div');
+            div.className = `message ${cls}`;
+            if(isVoice){
+                div.innerHTML = `<div class="voice-play"></div><span>${text}</span>`;
+                div.querySelector('.voice-play').onclick = () => {
+                    const blob = new Blob(audioChunks, {type:'audio/wav'});
+                    new Audio(URL.createObjectURL(blob)).play();
+                };
+            }else{
+                div.textContent = text;
+            }
+            document.getElementById('chat-messages').appendChild(div);
+            document.getElementById('chat-messages').scrollTop = 1e9;
+        }
+
+        // 发送消息
+        document.getElementById('send-btn').onclick = () => {
+            const t = document.getElementById('msg-input').value.trim();
+            if(!t) return;
+            addMsg(t, 'my-message');
+            document.getElementById('msg-input').value = '';
+        };
+
+        document.getElementById('msg-input').onkeypress = e => {
+            if(e.key === 'Enter') document.getElementById('send-btn').click();
+        };
+
+        // 语音功能
+        let mediaRecorder, audioChunks=[];
+        document.getElementById('voice-btn').onclick = async () => {
+            const btn = document.getElementById('voice-btn');
+            if(mediaRecorder?.state === 'recording'){
+                mediaRecorder.stop();
+                btn.classList.remove('recording');
+                btn.textContent = '🎙️';
+                return;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                mediaRecorder.ondataavailable = e=>audioChunks.push(e.data);
+                mediaRecorder.onstop = ()=>{
+                    addMsg('语音消息', 'my-message', true);
+                    stream.getTracks().forEach(t=>t.stop());
+                };
+                mediaRecorder.start();
+                btn.classList.add('recording');
+                btn.textContent = '⏹️';
+            }catch(e){
+                alert('请开启麦克风权限');
+            }
+        };
+
+        // 邀请功能（公网链接，全球可打开）
+        const inviteModal = document.getElementById('invite-modal');
+        const inviteLinkEl = document.getElementById('invite-link');
+        const currentPageUrl = window.location.href;
+
+        document.getElementById('invite-btn').onclick = () => {
+            inviteLinkEl.textContent = currentPageUrl;
+            inviteModal.style.display = 'flex';
+        };
+
+        document.querySelector('.close-btn').onclick = () => {
+            inviteModal.style.display = 'none';
+        };
+
+        document.getElementById('copy-btn').onclick = async () => {
+            try {
+                await navigator.clipboard.writeText(currentPageUrl);
+                showTip('链接复制成功，发给好友吧！', 2000);
+            }catch(e){
+                showTip('复制失败，手动复制', 2000);
+            }
+        };
+
+        inviteModal.onclick = e => {
+            if(e.target === inviteModal) inviteModal.style.display = 'none';
+        };
+    </script>
+</body>
+</html>
